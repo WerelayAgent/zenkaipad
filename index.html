@@ -40,6 +40,27 @@
     .wrap { width: min(1240px, 92vw); margin: 0 auto; }
 
     
+    
+    .bg-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      animation: kenBurns 18s ease-in-out infinite alternate;
+    }
+    @keyframes kenBurns {
+      0% { transform: scale(1.02) translate(0, 0); }
+      100% { transform: scale(1.13) translate(-1.5%, -1.5%); }
+    }
+    .hero .bg-art { z-index: 0; opacity: 0.56; filter: contrast(1.1) saturate(1.1); }
+    .panel .bg-art { z-index: 0; opacity: 0.96; }
+    .panel-b .bg-art { animation-duration: 21s; animation-direction: alternate-reverse; }
+    .panel-c .bg-art { animation-duration: 16s; }
+    .final .bg-art { z-index: 0; opacity: 0.44; filter: grayscale(0.25) contrast(1.15); }
+    .mock .bg-art { z-index: 0; opacity: 0.48; }
+
     .fx-canvas {
       position: absolute;
       inset: 0;
@@ -747,6 +768,7 @@
   </nav>
 
   <header class="hero tone-light" id="top">
+    <img class="bg-art" src="/assets/panel_cosmic.jpg" alt="" />
     <canvas class="fx-canvas" id="fx-hero"></canvas>
     <div class="speed"></div>
     <div class="hero-vignette"></div>
@@ -808,7 +830,8 @@
 
       <div class="panels">
         <div class="panel panel-a tone-light">
-          <canvas class="fx-canvas" id="fx-p1"></canvas><div class="panel-scrim"></div>
+          <img class="bg-art" src="/assets/panel_clash.jpg" alt="Cliff-edge lightning anime clash" />
+          <div class="panel-scrim"></div>
           <span class="panel-tag">PANEL 01</span>
           <div class="sfx">ドン!</div>
           <div class="panel-foot">
@@ -817,7 +840,8 @@
           </div>
         </div>
         <div class="panel panel-b tone-light">
-          <canvas class="fx-canvas" id="fx-p2"></canvas><div class="panel-scrim"></div>
+          <img class="bg-art" src="/assets/panel_cosmic.jpg" alt="Cosmic portal anime battle" />
+          <div class="panel-scrim"></div>
           <span class="panel-tag">PANEL 02</span>
           <div class="sfx">ゴゴゴ</div>
           <div class="panel-foot">
@@ -826,7 +850,8 @@
           </div>
         </div>
         <div class="panel panel-c tone-light">
-          <canvas class="fx-canvas" id="fx-p3"></canvas><div class="panel-scrim"></div>
+          <img class="bg-art" src="/assets/panel_rise.jpg" alt="Power-up dust storm anime scene" />
+          <div class="panel-scrim"></div>
           <span class="panel-tag">PANEL 03</span>
           <div class="sfx">バーン</div>
           <div class="panel-foot">
@@ -837,9 +862,9 @@
       </div>
 
       <div class="credits-row">
-        <span>Panel 01 — ZenkaiPad Studio Lite preset</span>
-        <span>Panel 02 — Client-side Sobel cel-shading</span>
-        <span>Panel 03 — Live .webm fight clip exporter</span>
+        <span>Panel 01 — Original ZenkaiPad key art</span>
+        <span>Panel 02 — Cosmic rift animated scene</span>
+        <span>Panel 03 — Power-up arc key art</span>
       </div>
     </div>
   </section>
@@ -876,7 +901,7 @@
         <div class="step">
           <div class="step-top"><span class="step-num">02</span><span class="step-jp">シーン</span></div>
           <div class="mock">
-            <canvas class="fx-canvas" id="fx-mock" style="opacity:.45;"></canvas>
+            <img class="bg-art" src="/assets/panel_clash.jpg" alt="" />
             <div style="position:relative;z-index:2;display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--paper);">
               <span>YOUR CHARACTER</span>
               <span style="color:var(--red);">RENDERING 720P → 1080P</span>
@@ -1011,6 +1036,7 @@
   </section>
 
   <section class="final tone-light">
+    <img class="bg-art" src="/assets/panel_rise.jpg" alt="" />
     <canvas class="fx-canvas" id="fx-final"></canvas>
     <div class="speed" style="animation-direction:reverse;animation-duration:120s;"></div>
     <div class="wrap final-inner">
