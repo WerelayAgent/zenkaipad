@@ -39,6 +39,26 @@
     }
     .wrap { width: min(1240px, 92vw); margin: 0 auto; }
 
+    
+    .fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    .panel .fx-canvas { z-index: 0; opacity: .94; }
+    .panel-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(10,10,10,.78) 0%, rgba(10,10,10,.12) 55%, rgba(10,10,10,.35) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .hero .fx-canvas { z-index: 0; opacity: .88; }
+    .final .fx-canvas { z-index: 0; opacity: .72; }
+
     /* Textures */
     .tone {
       background-image: radial-gradient(rgba(0,0,0,.22) 1.1px, transparent 1.3px);
@@ -727,6 +747,7 @@
   </nav>
 
   <header class="hero tone-light" id="top">
+    <canvas class="fx-canvas" id="fx-hero"></canvas>
     <div class="speed"></div>
     <div class="hero-vignette"></div>
     <div class="hero-kanji">全開</div>
@@ -787,6 +808,7 @@
 
       <div class="panels">
         <div class="panel panel-a tone-light">
+          <canvas class="fx-canvas" id="fx-p1"></canvas><div class="panel-scrim"></div>
           <span class="panel-tag">PANEL 01</span>
           <div class="sfx">ドン!</div>
           <div class="panel-foot">
@@ -795,6 +817,7 @@
           </div>
         </div>
         <div class="panel panel-b tone-light">
+          <canvas class="fx-canvas" id="fx-p2"></canvas><div class="panel-scrim"></div>
           <span class="panel-tag">PANEL 02</span>
           <div class="sfx">ゴゴゴ</div>
           <div class="panel-foot">
@@ -803,6 +826,7 @@
           </div>
         </div>
         <div class="panel panel-c tone-light">
+          <canvas class="fx-canvas" id="fx-p3"></canvas><div class="panel-scrim"></div>
           <span class="panel-tag">PANEL 03</span>
           <div class="sfx">バーン</div>
           <div class="panel-foot">
@@ -852,7 +876,8 @@
         <div class="step">
           <div class="step-top"><span class="step-num">02</span><span class="step-jp">シーン</span></div>
           <div class="mock">
-            <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--paper);">
+            <canvas class="fx-canvas" id="fx-mock" style="opacity:.45;"></canvas>
+            <div style="position:relative;z-index:2;display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--paper);">
               <span>YOUR CHARACTER</span>
               <span style="color:var(--red);">RENDERING 720P → 1080P</span>
             </div>
@@ -986,6 +1011,7 @@
   </section>
 
   <section class="final tone-light">
+    <canvas class="fx-canvas" id="fx-final"></canvas>
     <div class="speed" style="animation-direction:reverse;animation-duration:120s;"></div>
     <div class="wrap final-inner">
       <div class="eyebrow red">全開 · ZenkaiPad</div>
@@ -1028,5 +1054,175 @@
     document.getElementById('copy-ca-1')?.addEventListener('click', (e) => copyCa(e.currentTarget));
     document.getElementById('copy-ca-2')?.addEventListener('click', (e) => copyCa(e.currentTarget));
   </script>
+
+  <script>
+    (function() {
+      function setupFx(id, drawFn) {
+        const c = document.getElementById(id);
+        if (!c) return;
+        const ctx = c.getContext('2d');
+        function resize() {
+          const r = c.parentElement.getBoundingClientRect();
+          c.width = Math.max(200, Math.floor(r.width * 0.85));
+          c.height = Math.max(140, Math.floor(r.height * 0.85));
+        }
+        resize();
+        window.addEventListener('resize', resize);
+        let t = Math.random() * 100;
+        function loop() {
+          t += 0.032;
+          drawFn(ctx, c.width, c.height, t);
+          requestAnimationFrame(loop);
+        }
+        loop();
+      }
+
+      function drawBolts(ctx, cx, cy, r, color, t, count) {
+        ctx.strokeStyle = color;
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2 + Math.sin(t * 2 + i) * 0.4;
+          ctx.lineWidth = (i % 2 === 0) ? 2.6 : 1.3;
+          ctx.beginPath();
+          let x = cx, y = cy;
+          ctx.moveTo(x, y);
+          for (let s = 1; s <= 5; s++) {
+            const dist = (r / 5) * s;
+            const jitter = Math.sin(t * 14 + i * 7 + s * 3) * 18;
+            x = cx + Math.cos(ang) * dist + Math.cos(ang + 1.57) * jitter;
+            y = cy + Math.sin(ang) * dist + Math.sin(ang + 1.57) * jitter;
+            ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      setupFx('fx-hero', (ctx, w, h, t) => {
+        ctx.clearRect(0, 0, w, h);
+        const cx = w * 0.72, cy = h * 0.48;
+        const pulse = 185 + Math.sin(t * 2.2) * 35;
+        const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, pulse * 1.9);
+        g.addColorStop(0, 'rgba(255,43,43,0.75)');
+        g.addColorStop(0.35, 'rgba(200,16,26,0.32)');
+        g.addColorStop(1, 'rgba(10,10,10,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        const wave = (t * 60) % 340;
+        ctx.strokeStyle = 'rgba(241,237,227,' + Math.max(0, 0.6 - wave / 340) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, wave, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const sx = Math.sin(t * 1.8) * 0.5 + 0.5;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.28 + sx * 0.42) + ')';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 260, cy + 160);
+        ctx.lineTo(cx + 260, cy - 160);
+        ctx.stroke();
+
+        drawBolts(ctx, cx, cy, 240, 'rgba(255,235,235,0.58)', t, 6);
+
+        for (let i = 0; i < 30; i++) {
+          const ex = (i * 97 + t * 30 * (i % 3 + 1)) % w;
+          const ey = h - ((i * 61 + t * 44 * (i % 2 + 1)) % h);
+          ctx.fillStyle = i % 3 === 0 ? '#f1ede3' : '#ff2b2b';
+          ctx.fillRect(ex, ey, 3, 3);
+        }
+      });
+
+      setupFx('fx-p1', (ctx, w, h, t) => {
+        ctx.fillStyle = '#140609';
+        ctx.fillRect(0, 0, w, h);
+        const cx = w * 0.5, cy = h * 0.48;
+        const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.65);
+        g.addColorStop(0, 'rgba(255,43,43,0.72)');
+        g.addColorStop(1, 'rgba(10,10,10,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 32; i++) {
+          const a = (i / 32) * Math.PI * 2 + t * 0.25;
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.24)' : 'rgba(255,43,43,0.38)';
+          ctx.lineWidth = i % 4 === 0 ? 3 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60);
+          ctx.lineTo(cx + Math.cos(a) * 520, cy + Math.sin(a) * 520);
+          ctx.stroke();
+        }
+        drawBolts(ctx, cx, cy, 195, 'rgba(255,255,255,0.88)', t, 7);
+        const r = 36 + Math.sin(t * 7) * 8;
+        ctx.fillStyle = '#f1ede3';
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ff2b2b'; ctx.lineWidth = 6; ctx.stroke();
+      });
+
+      setupFx('fx-p2', (ctx, w, h, t) => {
+        ctx.fillStyle = '#0c0b16';
+        ctx.fillRect(0, 0, w, h);
+        const cx = w * 0.56, cy = h * 0.48;
+        const g = ctx.createRadialGradient(cx, cy, 18, cx, cy, 210);
+        g.addColorStop(0, '#ff2b2b');
+        g.addColorStop(0.5, 'rgba(255,43,43,0.28)');
+        g.addColorStop(1, 'rgba(12,11,22,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 4; i++) {
+          const rr = 48 + i * 28 + Math.sin(t * 2 + i) * 6;
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(241,237,227,0.58)' : 'rgba(255,43,43,0.78)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(cx, cy, rr, t + i, t + i + Math.PI * 1.45); ctx.stroke();
+        }
+        ctx.fillStyle = '#0a0a0a';
+        ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI * 2); ctx.fill();
+      });
+
+      setupFx('fx-p3', (ctx, w, h, t) => {
+        ctx.fillStyle = '#120d0c';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 12; i++) {
+          const bx = (i / 12) * w + Math.sin(t * 1.4 + i) * 18;
+          const bw = 12 + (i % 3) * 10;
+          const bh = 90 + Math.abs(Math.sin(t * 3 + i * 2)) * (h * 0.72);
+          const gr = ctx.createLinearGradient(0, h, 0, h - bh);
+          gr.addColorStop(0, 'rgba(255,43,43,0.72)');
+          gr.addColorStop(1, 'rgba(255,43,43,0)');
+          ctx.fillStyle = gr;
+          ctx.fillRect(bx, h - bh, bw, bh);
+        }
+        drawBolts(ctx, w * 0.5, h * 0.85, 160, 'rgba(241,237,227,0.68)', t, 5);
+      });
+
+      setupFx('fx-mock', (ctx, w, h, t) => {
+        ctx.fillStyle = '#0a0a0a';
+        ctx.fillRect(0, 0, w, h);
+        const cx = w * 0.5, cy = h * 0.5;
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * Math.PI * 2 + t * 0.6;
+          ctx.strokeStyle = i % 2 === 0 ? '#ff2b2b' : '#f1ede3';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * 18, cy + Math.sin(a) * 18);
+          ctx.lineTo(cx + Math.cos(a) * 260, cy + Math.sin(a) * 260);
+          ctx.stroke();
+        }
+      });
+
+      setupFx('fx-final', (ctx, w, h, t) => {
+        ctx.clearRect(0, 0, w, h);
+        const cx = w * 0.5, cy = h * 0.5;
+        const r = 160 + Math.sin(t * 1.8) * 35;
+        const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, r * 2.2);
+        g.addColorStop(0, 'rgba(255,43,43,0.62)');
+        g.addColorStop(1, 'rgba(10,10,10,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        drawBolts(ctx, cx, cy, 260, 'rgba(241,237,227,0.38)', t, 6);
+      });
+    })();
+  </script>
+
 </body>
 </html>
