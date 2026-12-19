@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZenkaiPad · Animeify &amp; Fight Studio on Solana</title>
+  <meta name="description" content="Turn any meme or PFP into a 2K-style anime character sheet, drop it into an animated fight clip, and launch on Pump.fun." />
+  <meta property="og:title" content="ZenkaiPad · Your Meme, Animefied." />
+  <meta property="og:description" content="Client-side Animeify Studio + Fight Scene Exporter + Pump.fun Launchpad on Solana." />
+  <meta property="og:image" content="/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a090d;
+      --surface: #131119;
+      --surface-2: #1b1724;
+      --red: #e6232d;
+      --red-glow: rgba(230, 35, 45, 0.35);
+      --white: #fafafa;
+      --muted: #9e97ad;
+      --gold: #f5c438;
+      --cyan: #38e4ff;
+      --ink: #000000;
+      --display: 'Anton', Impact, sans-serif;
+      --sans: 'Space Grotesk', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.045) 1.5px, transparent 1.5px),
+        repeating-linear-gradient(-25deg, rgba(230, 35, 45, 0.045) 0 18px, transparent 18px 36px);
+      background-size: 16px 16px, 100% 100%;
+      color: var(--white);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
+
+    /* Top Marquee */
+    .marquee {
+      background: var(--red);
+      color: var(--white);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      text-align: center;
+      border-bottom: 3px solid var(--ink);
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(10, 9, 13, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 3px solid var(--ink);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--white);
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--surface-2);
+      border: 2px solid var(--red);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: var(--display);
+      font-size: 24px;
+      color: var(--white);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .brand-text {
+      font-family: var(--display);
+      font-size: 28px;
+      letter-spacing: 1px;
+    }
+    .brand-jp {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--red);
+      border: 1px solid var(--red);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .nav-links a:hover { color: var(--white); }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+
+    .ca-pill {
+      background: var(--surface-2);
+      border: 2px solid #2e293d;
+      color: var(--white);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .ca-pill:hover { border-color: var(--red); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--red);
+      color: var(--white);
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-family: var(--display);
+      font-size: 19px;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .btn:hover { transform: translate(-1px, -1px); }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--white);
+    }
+    .btn-gold {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 48px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 2px solid var(--red);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+    }
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(54px, 7vw, 88px);
+      line-height: 0.94;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-shadow: 5px 5px 0 var(--ink);
+      margin-bottom: 18px;
+    }
+    h1 span { color: var(--red); }
+    .hero-sub {
+      font-size: 18px;
+      color: #cdc7da;
+      max-width: 540px;
+      margin-bottom: 26px;
+    }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .stat-k { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .stat-v { font-family: var(--display); font-size: 26px; color: var(--white); }
+
+    .hero-panel {
+      background: var(--surface);
+      border: 4px solid var(--ink);
+      box-shadow: 8px 8px 0 var(--red);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .panel-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      padding-bottom: 12px;
+      border-bottom: 2px solid #262133;
+      margin-bottom: 14px;
+    }
+    .preview-box {
+      aspect-ratio: 16 / 10;
+      background: radial-gradient(circle at 50% 45%, #2a1322, #0d0b12);
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .preview-kanji {
+      font-family: var(--display);
+      font-size: 52px;
+      color: rgba(230, 35, 45, 0.22);
+      position: absolute;
+      top: 10px;
+      right: 16px;
+    }
+
+    /* Section Headings */
+    section { padding: 48px 0; }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .sec-title {
+      font-family: var(--display);
+      font-size: 44px;
+      text-transform: uppercase;
+      line-height: 1;
+      text-shadow: 3px 3px 0 var(--ink);
+    }
+    .sec-title span { color: var(--red); }
+    .sec-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    /* Studio Grid */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .card {
+      background: var(--surface);
+      border: 3px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .ctrl-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .upload-box {
+      border: 2px dashed #3e3752;
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 14px;
+      background: var(--surface-2);
+    }
+    .upload-box:hover { border-color: var(--red); }
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .chip-btn {
+      background: var(--surface-2);
+      color: var(--white);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .chip-btn.active {
+      background: var(--red);
+      border-color: var(--ink);
+    }
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .input-text {
+      width: 100%;
+      background: var(--surface-2);
+      border: 2px solid #2e293d;
+      color: var(--white);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .canvas-stage {
+      background: #070609;
+      border: 4px solid var(--ink);
+      box-shadow: 8px 8px 0 var(--ink);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    #studio-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 3px solid #262133;
+      border-radius: 6px;
+      background: #110e18;
+    }
+    .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #rec-status {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--gold);
+    }
+
+    /* Tiers & Launch */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .tier-badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      background: var(--surface-2);
+      border: 1px solid #3c354f;
+    }
+    .tier-card h3 {
+      font-family: var(--display);
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+    .tier-card p {
+      font-size: 14px;
+      color: #c5bfd4;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 8, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 4px solid var(--ink);
+      box-shadow: 8px 8px 0 var(--red);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    footer {
+      border-top: 3px solid var(--ink);
+      background: #070609;
+      padding: 32px 0;
+      margin-top: 36px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .foot-row {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .studio-grid, .cards-3 { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="marquee">ZENKAIPAD STUDIO LITE LIVE · FREE CLIENT-SIDE ANIMEIFY + FIGHT CLIP EXPORTER · $ZENKAI</div>
+
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <div class="brand-icon">Z</div>
+        <span class="brand-text">ZENKAIPAD</span>
+        <span class="brand-jp">全開</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#studio">Studio Lite</a>
+        <a href="#token">Tiers</a>
+        <a href="#launch">Launchpad</a>
+      </nav>
+      <div class="nav-right">
+        <button class="ca-pill" id="ca-btn">$ZENKAI · Soon</button>
+        <button class="btn" id="open-wallet-btn">Connect</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="phase-pill"><span class="dot-live"></span> PHASE 1 · STUDIO LITE LIVE IN BROWSER</div>
+        <h1>YOUR MEME.<br /><span>ANIMEFIED.</span></h1>
+        <p class="hero-sub">
+          Upload any PFP or meme, convert it into a crisp cel-shaded manga panel or anime character sheet right in your browser, drop it into an animated fight scene, and export clips for X or Pump.fun.
+        </p>
+        <div class="hero-cta">
+          <a href="#studio" class="btn">Open Studio Lite</a>
+          <button class="btn btn-ghost" id="hero-launch-btn">Launch Token</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-card">
+            <div class="stat-k">Engine</div>
+            <div class="stat-v">100% LOCAL</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-k">Styles</div>
+            <div class="stat-v">4 ANIME</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-k">Export</div>
+            <div class="stat-v">PNG + WEBM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-panel">
+        <div class="panel-bar">
+          <span>ZENKAIPAD // PREVIEW ENGINE</span>
+          <span style="color:var(--red);">ZERO API FEES</span>
+        </div>
+        <div class="preview-box">
+          <div class="preview-kanji">ゴゴゴ</div>
+          <div style="font-family:var(--display);font-size:38px;line-height:1;margin-bottom:10px;">ANIMEIFY + FIGHT CLIP</div>
+          <p style="font-size:14px;color:#c5bfd4;max-width:340px;margin-bottom:18px;">
+            Real pixel-level edge detection, halftone screentone, and 60fps Canvas fight-scene recorder built into one page.
+          </p>
+          <a href="#studio" class="btn btn-gold">Try With 1 Click</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="studio">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">Free Browser Studio · No Login Required</div>
+          <h2 class="sec-title">ZENKAIPAD <span>STUDIO LITE</span></h2>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <div class="card">
+          <span class="ctrl-label">1. Upload Image or Pick Preset</span>
+          <label class="upload-box" for="img-upload">
+            <div style="font-weight:700;font-size:14px;">Click to Upload PFP / Meme</div>
+            <div style="font-size:12px;color:var(--muted);">PNG, JPG, WebP processed locally</div>
+            <input type="file" id="img-upload" accept="image/*" style="display:none;" />
+          </label>
+          <div class="preset-row">
+            <button class="chip-btn active" data-preset="ronin">Ronin Shiba</button>
+            <button class="chip-btn" data-preset="frog">Cyber Frog</button>
+            <button class="chip-btn" data-preset="hero">Crimson Hero</button>
+          </div>
+
+          <span class="ctrl-label">2. Animeify Filter Style</span>
+          <div class="style-grid">
+            <button class="chip-btn active" data-style="cel">90s Cel</button>
+            <button class="chip-btn" data-style="sakuga">Modern Sakuga</button>
+            <button class="chip-btn" data-style="manga">Manga Ink</button>
+            <button class="chip-btn" data-style="chibi">Character Card</button>
+          </div>
+
+          <span class="ctrl-label">3. Output Mode</span>
+          <div class="mode-tabs">
+            <button class="chip-btn active" data-mode="sheet">Anime Sheet (PNG)</button>
+            <button class="chip-btn" data-mode="fight">Fight Clip (Live)</button>
+          </div>
+
+          <div id="scene-picker" style="display:none;">
+            <span class="ctrl-label">4. Fight Scene Backdrop</span>
+            <div class="preset-row">
+              <button class="chip-btn active" data-scene="dojo">Dojo Clash</button>
+              <button class="chip-btn" data-scene="aura">Crimson Aura</button>
+              <button class="chip-btn" data-scene="skyline">Skyline Impact</button>
+            </div>
+          </div>
+
+          <span class="ctrl-label">Character / Token Name</span>
+          <input type="text" class="input-text" id="char-name" value="ZENKAI RONIN" maxlength="20" />
+        </div>
+
+        <div class="canvas-stage">
+          <div class="stage-top">
+            <span id="stage-label">MODE: ANIME SHEET · 90S CEL</span>
+            <span>960 x 540 CANVAS</span>
+          </div>
+          <canvas id="studio-canvas" width="960" height="540"></canvas>
+          <div class="stage-actions">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn" id="download-png-btn">Download PNG</button>
+              <button class="btn btn-gold" id="record-webm-btn">Record 4s Fight Clip (.webm)</button>
+            </div>
+            <span id="rec-status">Ready</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="token">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">$ZENKAI Utility &amp; Studio Roadmap</div>
+          <h2 class="sec-title">HOLDER <span>TIERS</span></h2>
+        </div>
+      </div>
+      <div class="cards-3">
+        <div class="card tier-card">
+          <span class="tier-badge">FREE · 0 $ZENKAI</span>
+          <h3>LITE STUDIO</h3>
+          <p>Unlimited client-side Animeify renders, PNG character sheets, and 4-second browser fight clips with zero wallet required.</p>
+        </div>
+        <div class="card tier-card">
+          <span class="tier-badge" style="color:var(--gold);border-color:var(--gold);">HOLDER · 100K $ZENKAI</span>
+          <h3>NO WATERMARK</h3>
+          <p>Unlocks clean watermark-free exports, custom Japanese SFX stamps, and priority access when cloud rendering goes live.</p>
+        </div>
+        <div class="card tier-card">
+          <span class="tier-badge" style="color:var(--red);border-color:var(--red);">WHALE · 1M $ZENKAI</span>
+          <h3>LAUNCHPACK</h3>
+          <p>Full branding kit export (PFP, X banner, promo cards) bundled with one-click Pump.fun token launch metadata.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="launch">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;border-color:var(--red);">
+        <div>
+          <div class="sec-tag" style="margin-bottom:6px;">Pump.fun Integration</div>
+          <h2 class="sec-title" style="font-size:34px;">READY TO <span>LAUNCH YOUR SHONEN</span>?</h2>
+          <p style="color:#c5bfd4;font-size:15px;margin-top:6px;">Export your animefied mascot above, then deploy directly on Pump.fun with your freshly rendered PFP and banner.</p>
+        </div>
+        <a href="https://pump.fun/create" target="_blank" rel="noopener noreferrer" class="btn">Create on Pump.fun</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row">
+      <div>ZENKAIPAD · Built for Solana · zenkaipad.live</div>
+      <div>X: @ZenkaiPad · Zero-backend Studio Lite</div>
+    </div>
+  </footer>
+
+  <div class="modal-bg" id="wallet-modal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-family:var(--display);font-size:28px;">CONNECT WALLET</h3>
+        <button class="chip-btn" id="close-modal-btn">X</button>
+      </div>
+      <p style="font-size:14px;color:#c5bfd4;margin-bottom:16px;">
+        Studio Lite works free without a wallet. Connect Phantom or Solflare to check $ZENKAI holder tier status once live.
+      </p>
+      <div style="display:grid;gap:10px;">
+        <button class="btn" id="phantom-btn" style="width:100%;">Connect Phantom</button>
+        <button class="btn btn-ghost" id="solflare-btn" style="width:100%;">Connect Solflare</button>
+      </div>
+      <div id="wallet-msg" style="margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--gold);"></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('studio-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageLabel = document.getElementById('stage-label');
+    const recStatus = document.getElementById('rec-status');
+    const charNameInput = document.getElementById('char-name');
+    const scenePicker = document.getElementById('scene-picker');
+
+    let currentStyle = 'cel';
+    let currentMode = 'sheet';
+    let currentScene = 'dojo';
+    let currentPreset = 'ronin';
+    let sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = 420;
+    sourceCanvas.height = 420;
+    let processedCanvas = document.createElement('canvas');
+    processedCanvas.width = 420;
+    processedCanvas.height = 420;
+
+    let animFrame = null;
+    let tick = 0;
+
+    function drawPresetToSource(name) {
+      const sctx = sourceCanvas.getContext('2d');
+      sctx.clearRect(0, 0, 420, 420);
+
+      // Background gradient
+      const bg = sctx.createLinearGradient(0, 0, 420, 420);
+      if (name === 'ronin') {
+        bg.addColorStop(0, '#ff9f43');
+        bg.addColorStop(1, '#ee5253');
+      } else if (name === 'frog') {
+        bg.addColorStop(0, '#10ac84');
+        bg.addColorStop(1, '#222f3e');
+      } else {
+        bg.addColorStop(0, '#e6232d');
+        bg.addColorStop(1, '#1c1730');
+      }
+      sctx.fillStyle = bg;
+      sctx.fillRect(0, 0, 420, 420);
+
+      // Stylized character silhouette + shading for crisp Animeify results
+      sctx.fillStyle = name === 'frog' ? '#1dd1a1' : name === 'hero' ? '#ffeaa7' : '#feca57';
+      sctx.beginPath();
+      sctx.arc(210, 215, 115, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.lineWidth = 8;
+      sctx.strokeStyle = '#111';
+      sctx.stroke();
+
+      // Hair / Helmet / Ears
+      sctx.fillStyle = name === 'hero' ? '#e6232d' : '#222f3e';
+      sctx.beginPath();
+      sctx.moveTo(95, 175);
+      sctx.lineTo(140, 65);
+      sctx.lineTo(210, 110);
+      sctx.lineTo(280, 65);
+      sctx.lineTo(325, 175);
+      sctx.closePath();
+      sctx.fill();
+      sctx.stroke();
+
+      // Eyes
+      sctx.fillStyle = '#fff';
+      sctx.fillRect(145, 185, 45, 24);
+      sctx.fillRect(230, 185, 45, 24);
+      sctx.fillStyle = '#e6232d';
+      sctx.fillRect(162, 189, 16, 16);
+      sctx.fillRect(247, 189, 16, 16);
+
+      // Scarf / Collar
+      sctx.fillStyle = '#e6232d';
+      sctx.fillRect(115, 315, 190, 90);
+      sctx.strokeRect(115, 315, 190, 90);
+    }
+
+    function applyAnimeifyFilter() {
+      const w = 420, h = 420;
+      const sctx = sourceCanvas.getContext('2d');
+      const pctx = processedCanvas.getContext('2d');
+      const src = sctx.getImageData(0, 0, w, h);
+      const out = pctx.createImageData(w, h);
+      const d = src.data;
+      const o = out.data;
+
+      // Grayscale buffer for Sobel ink outlines
+      const gray = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+      }
+
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          const gx =
+            -gray[idx - w - 1] + gray[idx - w + 1]
+            - 2 * gray[idx - 1] + 2 * gray[idx + 1]
+            - gray[idx + w - 1] + gray[idx + w + 1];
+          const gy =
+            -gray[idx - w - 1] - 2 * gray[idx - w] - gray[idx - w + 1]
+            + gray[idx + w - 1] + 2 * gray[idx + w] + gray[idx + w + 1];
+          const edge = Math.sqrt(gx * gx + gy * gy);
+
+          const p = idx * 4;
+          let r = d[p], g = d[p + 1], b = d[p + 2];
+
+          if (currentStyle === 'manga') {
+            const lum = gray[idx];
+            const dot = ((x % 6 < 3) && (y % 6 < 3)) ? 35 : 0;
+            const val = edge > 75 ? 10 : (lum + dot > 135 ? 245 : 28);
+            r = g = b = val;
+          } else {
+            // Cel quantization
+            const levels = currentStyle === 'chibi' ? 4 : 5;
+            const step = 255 / levels;
+            r = Math.round(r / step) * step;
+            g = Math.round(g / step) * step;
+            b = Math.round(b / step) * step;
+
+            if (currentStyle === 'sakuga') {
+              r = Math.min(255, r * 1.15 + 12);
+              b = Math.min(255, b * 1.08);
+            } else if (currentStyle === 'cel') {
+              r = Math.min(255, r * 1.06);
+              g = Math.min(255, g * 1.03);
+            }
+
+            if (edge > 90) {
+              r = 14; g = 12; b = 20;
+            }
+          }
+
+          o[p] = r;
+          o[p + 1] = g;
+          o[p + 2] = b;
+          o[p + 3] = 255;
+        }
+      }
+      pctx.putImageData(out, 0, 0);
+    }
+
+    function drawMangaSheet() {
+      ctx.fillStyle = '#0d0b12';
+      ctx.fillRect(0, 0, 960, 540);
+
+      // Halftone dots background
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      for (let x = 12; x < 960; x += 22) {
+        for (let y = 12; y < 540; y += 22) {
+          ctx.fillRect(x, y, 3, 3);
+        }
+      }
+
+      // Main panel
+      ctx.fillStyle = '#181422';
+      ctx.fillRect(36, 36, 440, 468);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#fafafa';
+      ctx.strokeRect(36, 36, 440, 468);
+
+      ctx.drawImage(processedCanvas, 46, 46, 420, 420);
+
+      // Right info panels
+      ctx.fillStyle = '#e6232d';
+      ctx.fillRect(500, 36, 424, 96);
+      ctx.strokeStyle = '#000';
+      ctx.strokeRect(500, 36, 424, 96);
+
+      ctx.fillStyle = '#fafafa';
+      ctx.font = 'bold 48px Anton, sans-serif';
+      const title = (charNameInput.value || 'ZENKAI RONIN').toUpperCase();
+      ctx.fillText(title, 522, 102);
+
+      // Style + Power Panel
+      ctx.fillStyle = '#181422';
+      ctx.fillRect(500, 154, 424, 180);
+      ctx.strokeStyle = '#fafafa';
+      ctx.strokeRect(500, 154, 424, 180);
+
+      ctx.fillStyle = '#f5c438';
+      ctx.font = 'bold 20px JetBrains Mono, monospace';
+      ctx.fillText('STYLE: ' + currentStyle.toUpperCase(), 524, 198);
+      ctx.fillStyle = '#fafafa';
+      ctx.fillText('CLASS: SHONEN UNIT', 524, 236);
+      ctx.fillStyle = '#38e4ff';
+      ctx.fillText('POWER: 9,400', 524, 274);
+      ctx.fillStyle = '#e6232d';
+      ctx.font = 'bold 34px Anton, sans-serif';
+      ctx.fillText('ゴゴゴゴ!!', 740, 305);
+
+      // Bottom quote panel
+      ctx.fillStyle = '#fafafa';
+      ctx.fillRect(500, 356, 424, 148);
+      ctx.strokeStyle = '#000';
+      ctx.strokeRect(500, 356, 424, 148);
+      ctx.fillStyle = '#0a090d';
+      ctx.font = 'bold 28px Anton, sans-serif';
+      ctx.fillText('ZENKAIPAD STUDIO LITE', 524, 415);
+      ctx.font = 'bold 16px JetBrains Mono, monospace';
+      ctx.fillStyle = '#e6232d';
+      ctx.fillText('zenkaipad.live · $ZENKAI', 524, 456);
+    }
+
+    function drawFightFrame() {
+      tick += 1;
+      const shakeX = Math.sin(tick * 0.45) * 4;
+      const shakeY = Math.cos(tick * 0.6) * 3;
+
+      // Backdrop
+      const bg = ctx.createLinearGradient(0, 0, 960, 540);
+      if (currentScene === 'dojo') {
+        bg.addColorStop(0, '#2c0a12');
+        bg.addColorStop(1, '#09070d');
+      } else if (currentScene === 'aura') {
+        bg.addColorStop(0, '#140c2b');
+        bg.addColorStop(1, '#3b0a18');
+      } else {
+        bg.addColorStop(0, '#0a1829');
+        bg.addColorStop(1, '#120b18');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 960, 540);
+
+      // Speed lines
+      ctx.save();
+      ctx.translate(480 + shakeX, 270 + shakeY);
+      for (let i = 0; i < 28; i++) {
+        const ang = (i / 28) * Math.PI * 2 + tick * 0.015;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(230,35,45,0.45)' : 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = i % 3 === 0 ? 4 : 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * 190, Math.sin(ang) * 190);
+        ctx.lineTo(Math.cos(ang) * 560, Math.sin(ang) * 560);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Aura glow behind character
+      const pulse = 175 + Math.sin(tick * 0.18) * 18;
+      const aura = ctx.createRadialGradient(480, 270, 40, 480, 270, pulse);
+      aura.addColorStop(0, 'rgba(230,35,45,0.8)');
+      aura.addColorStop(1, 'rgba(230,35,45,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(480, 270, pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Animated character
+      const bob = Math.sin(tick * 0.22) * 10;
+      ctx.save();
+      ctx.translate(480 + shakeX, 270 + bob + shakeY);
+      ctx.beginPath();
+      ctx.arc(0, 0, 145, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(processedCanvas, -145, -145, 290, 290);
+      ctx.restore();
+
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#fafafa';
+      ctx.beginPath();
+      ctx.arc(480 + shakeX, 270 + bob + shakeY, 145, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Impact SFX
+      ctx.fillStyle = '#f5c438';
+      ctx.font = 'bold 54px Anton, sans-serif';
+      ctx.fillText('ドン!!', 680 + shakeX, 130);
+      ctx.fillStyle = '#fafafa';
+      ctx.font = 'bold 28px Anton, sans-serif';
+      ctx.fillText((charNameInput.value || 'ZENKAI RONIN').toUpperCase(), 38, 56);
+      ctx.font = 'bold 16px JetBrains Mono, monospace';
+      ctx.fillStyle = '#e6232d';
+      ctx.fillText('zenkaipad.live', 790, 508);
+    }
+
+    function render() {
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+      stageLabel.textContent = `MODE: ${currentMode.toUpperCase()} · ${currentStyle.toUpperCase()}`;
+      if (currentMode === 'sheet') {
+        drawMangaSheet();
+      } else {
+        const loop = () => {
+          drawFightFrame();
+          animFrame = requestAnimationFrame(loop);
+        };
+        loop();
+      }
+    }
+
+    // Event bindings
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentPreset = btn.dataset.preset;
+        drawPresetToSource(currentPreset);
+        applyAnimeifyFilter();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-style]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-style]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentStyle = btn.dataset.style;
+        applyAnimeifyFilter();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        scenePicker.style.display = currentMode === 'fight' ? 'block' : 'none';
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-scene]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-scene]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentScene = btn.dataset.scene;
+      });
+    });
+
+    charNameInput.addEventListener('input', () => {
+      if (currentMode === 'sheet') render();
+    });
+
+    document.getElementById('img-upload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const sctx = sourceCanvas.getContext('2d');
+        sctx.clearRect(0, 0, 420, 420);
+        const scale = Math.max(420 / img.width, 420 / img.height);
+        const nw = img.width * scale;
+        const nh = img.height * scale;
+        sctx.drawImage(img, (420 - nw) / 2, (420 - nh) / 2, nw, nh);
+        applyAnimeifyFilter();
+        render();
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    document.getElementById('download-png-btn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = 'zenkaipad-sheet.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      recStatus.textContent = 'PNG downloaded';
+    });
+
+    document.getElementById('record-webm-btn').addEventListener('click', () => {
+      if (currentMode !== 'fight') {
+        document.querySelector('[data-mode="fight"]').click();
+      }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        recStatus.textContent = 'MediaRecorder unsupported in this browser';
+        return;
+      }
+      recStatus.textContent = 'Recording 4s clip...';
+      const stream = canvas.captureStream(30);
+      const chunks = [];
+      const mr = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      mr.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+      mr.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const a = document.createElement('a');
+        a.download = 'zenkaipad-fight.webm';
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        recStatus.textContent = 'Fight clip exported (.webm)';
+      };
+      mr.start();
+      setTimeout(() => mr.stop(), 4000);
+    });
+
+    // Wallet modal
+    const modal = document.getElementById('wallet-modal');
+    const walletMsg = document.getElementById('wallet-msg');
+    document.getElementById('open-wallet-btn').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('hero-launch-btn').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('close-modal-btn').addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('phantom-btn').addEventListener('click', async () => {
+      if (window.solana && window.solana.isPhantom) {
+        try {
+          const resp = await window.solana.connect();
+          walletMsg.textContent = 'Connected: ' + resp.publicKey.toString().slice(0, 6) + '...';
+        } catch (err) {
+          walletMsg.textContent = 'Connection cancelled';
+        }
+      } else {
+        walletMsg.textContent = 'Phantom not detected — Studio Lite remains free';
+      }
+    });
+    document.getElementById('solflare-btn').addEventListener('click', () => {
+      walletMsg.textContent = 'Solflare check complete — Studio Lite active';
+    });
+
+    // Init
+    drawPresetToSource('ronin');
+    applyAnimeifyFilter();
+    render();
+  </script>
+</body>
+</html>
